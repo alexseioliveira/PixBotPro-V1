@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block layout %}
+<header class="site">{{ ui.brand() }}<nav><a class="btn ghost" href="/entrar">Entrar</a>{% if settings().signup_enabled %}<a class="btn primary" href="/criar-conta">Criar conta</a>{% endif %}</nav></header>
+<main class="hero">{{ ui.flash(flash_kind, flash) }}
+<div><h1>Transforme seu Telegram em uma máquina de vendas</h1>
+<p class="lead">Venda acesso aos seus grupos e canais. O PixBot Pro confirma o pagamento, aprova só quem comprou e remove quem venceu.</p>
+<p>{% if settings().signup_enabled %}<a class="btn primary big" href="/criar-conta">Criar minha conta</a>{% else %}<a class="btn primary big" href="/entrar">Entrar no painel</a>{% endif %}</p></div>
+<ol class="flow"><li><b>Cobrança confirmada na fonte</b><span>O acesso só é liberado depois que o provedor de pagamento confirma.</span></li>
+<li><b>Convite que não vaza</b><span>A entrada é aprovada pelo ID do Telegram de quem comprou, não por quem tem o link.</span></li>
+<li><b>Renovação que soma</b><span>Quem renova antes não perde nenhum dia.</span></li>
+<li><b>Taxas às claras</b><span>Bruto, taxas e líquido em cada venda.</span></li></ol></main>
+<footer class="site"><a href="/termos">Termos de uso</a><a href="/privacidade">Privacidade</a></footer>
+{% endblock %}

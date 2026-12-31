@@ -1,2 +1,15 @@
-python-telegram-bot==20.8
-requests
+alembic==1.20.1
+argon2-cffi==25.1.0
+cryptography==51.0.1
+fastapi==0.170.9
+httpx==0.29.0
+Jinja2==3.1.6
+psycopg[binary]==3.3.11
+pydantic-settings==2.16.4
+PyOTP==2.12.5
+python-dateutil==4.0.0
+python-multipart==0.0.37
+segno==1.6.6
+SQLAlchemy==2.1.10
+tzdata==2026.6
+uvicorn[standard]==0.58.0

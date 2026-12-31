@@ -1,0 +1,67 @@
+name: pixbot
+
+x-app: &app
+  build: .
+  image: pixbot-app
+  restart: unless-stopped
+  environment: &env
+    DATABASE_URL: postgresql+psycopg://pixbot:${POSTGRES_PASSWORD:?defina no .env}@db/pixbot
+    PUBLIC_URL: https://${DOMAIN:?defina no .env}
+    ENCRYPTION_KEYS: ${ENCRYPTION_KEYS:?defina no .env}
+    SIGNUP_ENABLED: ${SIGNUP_ENABLED:-false}
+    PRIVACY_CONTACT: ${PRIVACY_CONTACT:-}
+    PLATFORM_PUSHINPAY_ACCOUNT_ID: ${PLATFORM_PUSHINPAY_ACCOUNT_ID:-}
+  logging: &logs
+    driver: json-file
+    options: {max-size: 10m, max-file: "5"}
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: pixbot
+      POSTGRES_DB: pixbot
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes: [db:/var/lib/postgresql/data]
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U pixbot -d pixbot]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    logging: *logs
+
+  migrate:
+    <<: *app
+    restart: "no"
+    command: alembic upgrade head
+    depends_on:
+      db: {condition: service_healthy}
+
+  app:
+    <<: *app
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+
+  worker:
+    <<: *app
+    command: python -m app.worker
+    stop_grace_period: 30s
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      DOMAIN: ${DOMAIN}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy:/data
+    depends_on: [app]
+    logging: *logs
+
+volumes:
+  db:
+  caddy:

@@ -1,0 +1,17 @@
+{% extends "panel.html" %}{% block heading %}Planos e ofertas{% endblock %}
+{% block content %}
+<section class="card table"><table><thead><tr><th>Plano</th><th>Duração</th><th class="n">Pix (site)</th><th class="n">Stars (bot)</th><th>Acesso a</th><th></th></tr></thead><tbody>
+{% for p in plans %}<tr class="{{ 'muted' if not p.active }}"><td><b>{{ p.name }}</b><br><small>{{ "@" ~ p.bot.username }}{{ " · desativado" if not p.active }}</small></td><td>{{ duration(p.unit, p.amount) }}</td><td class="n">{{ "Grátis" if p.is_trial else p.price_cents|money }}</td><td class="n">{{ "Grátis" if p.is_trial else p.price_stars|money("XTR") }}</td><td>{{ p.chats|map(attribute="title")|join(", ") }}</td>
+<td class="actions">{% if p.price_cents and p.active %}<button type="button" class="btn" data-copy="{{ settings().public_url }}/c/{{ p.slug }}">Copiar link do site</button>{% endif %}<a class="btn" href="?editar={{ p.id }}#form">Editar</a><form method="post" action="/painel/planos/{{ p.id }}/estado"><button class="btn">{{ "Desativar" if p.active else "Ativar" }}</button></form></td></tr>{% else %}<tr><td colspan="6" class="empty">Nenhum plano criado.</td></tr>{% endfor %}</tbody></table></section>
+<section class="card" id="form"><h2>{{ "Editar " ~ edit.name if edit else "Novo plano" }}</h2>
+{% if not chats %}<p>Primeiro <a href="/painel/grupos">vincule um grupo ou canal</a>.</p>{% else %}
+<form method="post" action="/painel/planos" class="stack wide">{% if edit %}<input type="hidden" name="plan_id" value="{{ edit.id }}">{% endif %}
+<div class="grid"><label>Nome<input name="name" required maxlength="80" value="{{ edit.name if edit }}" placeholder="Acesso VIP 30 dias"></label><label>Bot<select name="bot_id">{% for b in bots %}<option value="{{ b.id }}" {{ "selected" if edit and edit.bot_id == b.id }}>@{{ b.username }}</option>{% endfor %}</select></label>
+<label>Duração<span class="pair"><input name="amount" type="number" min="1" value="{{ edit.amount if edit else 30 }}">{{ ui.units(units, edit.unit if edit else "days") }}</span></label>
+<label>Preço em Pix <small>vendido pelo link do site</small><input name="price" inputmode="decimal" placeholder="19,99" value="{{ (edit.price_cents|money)[3:] if edit and edit.price_cents }}"></label>
+<label>Preço em Stars <small>vendido dentro do bot</small><input name="stars" inputmode="numeric" placeholder="250" value="{{ edit.price_stars or '' if edit }}"></label></div>
+<label>Descrição<input name="description" maxlength="400" value="{{ edit.description if edit }}"></label>
+<fieldset><legend>Grupos e canais liberados</legend>{% for c in chats %}<label class="check"><input type="checkbox" name="chat_ids" value="{{ c.id }}" {{ "checked" if edit and c in edit.chats }}><span>{{ c.title }} <small>@{{ c.bot.username }}</small></span></label>{% endfor %}</fieldset>
+<label class="check"><input type="checkbox" name="trial" value="1" {{ "checked" if edit and edit.is_trial }}><span>Teste gratuito <small>uma vez por pessoa em cada bot; ignora os preços</small></span></label>
+<div class="actions"><button class="btn primary">Salvar plano</button>{% if edit %}<a class="btn" href="/painel/planos">Cancelar</a>{% endif %}</div></form>
+<p class="hint">Por que dois preços? O Telegram exige que acesso digital vendido <b>dentro do bot</b> seja pago em Telegram Stars. O Pix funciona no link do site, para divulgar fora do Telegram.</p>{% endif %}</section>{% endblock %}

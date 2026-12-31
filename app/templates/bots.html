@@ -1,0 +1,11 @@
+{% extends "panel.html" %}{% block heading %}Meus bots{% endblock %}
+{% block content %}
+{% for b in bots %}<section class="card"><div class="head"><h2>{{ b.name }} <a href="https://t.me/{{ b.username }}" target="_blank" rel="noopener">@{{ b.username }}</a></h2><span class="badge {{ 'good' if b.active else 'off' }}">{{ "Ativo" if b.active else "Desativado" }}</span></div>
+{% if b.last_error %}<p class="flash error">Último erro do Telegram: {{ b.last_error }}</p>{% endif %}
+<div class="actions"><form method="post" action="/painel/bots/{{ b.id }}/estado"><input type="hidden" name="active" value="{{ 0 if b.active else 1 }}"><button class="btn {{ '' if b.active else 'primary' }}" {% if b.active %}data-confirm="Desativar o bot? Ele para de vender e de aprovar entradas."{% endif %}>{{ "Desativar" if b.active else "Ativar bot" }}</button></form>
+<a class="btn" href="/painel/bots/{{ b.id }}/mensagens">Personalizar mensagens</a>
+{% if b.active %}<a class="btn" href="https://t.me/{{ b.username }}?start=dono_{{ b.owner_link_code }}" target="_blank" rel="noopener">{{ "Trocar quem recebe os avisos" if b.owner_chat_id else "Receber avisos de venda" }}</a>{% endif %}</div>
+{% if b.active and not b.owner_chat_id %}<p class="hint">Toque em “Receber avisos de venda” e depois em Iniciar no Telegram. Não compartilhe esse link.</p>{% endif %}</section>{% else %}<p class="empty">Você ainda não adicionou nenhum bot.</p>{% endfor %}
+<section class="card"><h2>Adicionar bot ou trocar token</h2><ol class="guide"><li>No Telegram, abra o <a href="https://t.me/BotFather" target="_blank" rel="noopener">@BotFather</a> e envie <code>/newbot</code>.</li><li>Escolha o nome e o usuário do bot.</li><li>Copie o token que ele enviar e cole aqui.</li></ol>
+<form method="post" class="inline"><label>Token do bot<input name="token" type="password" autocomplete="off" required placeholder="123456789:AAE..."></label><button class="btn primary">Salvar token</button></form>
+<p class="hint">O token é guardado criptografado e não aparece de novo no painel. Seu plano permite {{ account.max_bots }} bot(s). Se a conta usava outro serviço com este bot, ele deixa de funcionar lá ao ser ativado aqui.</p></section>{% endblock %}

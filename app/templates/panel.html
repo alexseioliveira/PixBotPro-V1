@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block layout %}
+<input type="checkbox" id="nav" class="nav-toggle" aria-label="Abrir menu">
+<aside class="side">
+{{ ui.brand() }}
+<nav>
+{% for url, label in [("/painel","Visão geral"),("/painel/bots","Meus bots"),("/painel/grupos","Grupos e canais"),("/painel/planos","Planos e ofertas"),("/painel/assinantes","Assinantes"),("/painel/vendas","Vendas"),("/painel/financeiro","Financeiro"),("/painel/integracoes","Integrações"),("/painel/configuracoes","Configurações"),("/painel/ajuda","Ajuda")] %}
+<a href="{{ url }}" {% if path == url or (url != "/painel" and path.startswith(url)) %}aria-current="page"{% endif %}>{{ label }}</a>
+{% endfor %}
+{% if user.is_superadmin %}<a href="/admin" {% if path.startswith("/admin") %}aria-current="page"{% endif %}>Superadmin</a>{% endif %}
+<p>Próximas fases</p>
+{% for label in ["Mensagens em massa","Recuperação de vendas","Cupons","Afiliados","Relatórios"] %}<span class="soon">{{ label }}</span>{% endfor %}
+</nav>
+</aside>
+<div class="main">
+<header class="top"><label for="nav" class="btn menu">Menu</label><h1>{% block heading %}{% endblock %}</h1>
+<button class="btn ghost" data-theme-toggle type="button">Tema</button>
+<form method="post" action="/sair"><button class="btn ghost">Sair</button></form></header>
+<main>{{ ui.flash(flash_kind, flash) }}{% block content %}{% endblock %}</main>
+</div>
+{% endblock %}
+{% block title %}{{ self.heading() }} · PixBot Pro{% endblock %}

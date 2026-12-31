@@ -1,0 +1,21 @@
+{% extends "panel.html" %}{% block heading %}Visão geral{% endblock %}
+{% block content %}
+{% if not setup_done %}<section class="card"><h2>Comece por aqui</h2><ol class="steps">{% for text, done, url in steps %}<li class="{{ 'done' if done }}"><a href="{{ url }}">{{ text }}</a></li>{% endfor %}</ol></section>{% endif %}
+{% if failed %}<section class="card alert"><h2>Precisa da sua atenção</h2><p>Estas tarefas falharam. Corrija a causa (geralmente uma permissão do bot no grupo) e tente de novo.</p>
+<ul class="rows">{% for j in failed %}<li><span><b>{{ {"kick":"Remover assinante vencido","deliver_access":"Entregar acesso","send_links":"Enviar convite","check_pix":"Conferir Pix"}.get(j.kind, "Enviar mensagem") }}</b><br><small>{{ j.last_error }}</small></span><form method="post" action="/painel/tarefas/{{ j.id }}/repetir"><button class="btn">Tentar de novo</button></form></li>{% endfor %}</ul></section>{% endif %}
+<section class="stats lead-stats">
+{{ ui.stat("Hoje", m.today.gross|money, m.today.count ~ " venda(s)") }}{{ ui.stat("Ontem", m.yesterday.gross|money, m.yesterday.count ~ " venda(s)") }}{{ ui.stat("Últimos 7 dias", m.week.gross|money) }}{{ ui.stat("Este mês", m.month.gross|money, "líquido " ~ m.month.net|money) }}
+</section>
+<section class="card"><div class="head"><h2>Vendas por Pix nos últimos 30 dias</h2><p>{{ m.last30.gross|money }}{% if m.previous30.gross %} · {{ "%+.0f"|format(100 * (m.last30.gross - m.previous30.gross) / m.previous30.gross) }}% sobre os 30 dias anteriores{% endif %}</p></div>
+{% if peak %}<figure class="chart" data-chart><svg viewBox="0 0 900 200" role="img" aria-label="Vendas por dia">
+<line x1="0" x2="900" y1="10" y2="10"/><line x1="0" x2="900" y1="90" y2="90"/><line class="axis" x1="0" x2="900" y1="170" y2="170"/>
+{% for d, v in m.daily %}{% set h = 160 * v / peak %}{% if v %}{% set r = [4, h]|min %}<path class="bar" d="M{{ loop.index0*30+5 }} 170v-{{ (h-r)|round(1) }}q0-{{ r }} {{ r }}-{{ r }}h{{ 20-2*r }}q{{ r }} 0 {{ r }} {{ r }}v{{ (h-r)|round(1) }}z"/>{% endif %}<rect class="hit" x="{{ loop.index0*30 }}" y="0" width="30" height="172" data-tip="{{ d.strftime('%d/%m') }}: {{ v|money }}"/>{% if loop.index0 % 5 == 0 %}<text x="{{ loop.index0*30+15 }}" y="192">{{ d.strftime("%d/%m") }}</text>{% endif %}{% endfor %}
+</svg><span class="peak">{{ peak|money }}</span><output class="tip" hidden></output></figure>
+<details><summary>Ver em tabela</summary><table><thead><tr><th>Dia</th><th class="n">Vendas</th></tr></thead><tbody>{% for d, v in m.daily|reverse if v %}<tr><td>{{ d.strftime("%d/%m/%Y") }}</td><td class="n">{{ v|money }}</td></tr>{% endfor %}</tbody></table></details>
+{% else %}<p class="empty">O gráfico aparece aqui depois da primeira venda por Pix.</p>{% endif %}</section>
+<div class="cols">
+<section class="card"><h2>Assinantes</h2><dl><dt>Ativos</dt><dd>{{ m.active }}</dd><dt>Vitalícios</dt><dd>{{ m.lifetime }}</dd><dt>Vencidos</dt><dd>{{ m.expired }}</dd><dt>Novos contatos (30 dias)</dt><dd>{{ m.new_customers }}</dd><dt>Cancelamento (30 dias)</dt><dd>{{ m.churn|pct }}</dd></dl></section>
+<section class="card"><h2>Receita</h2><dl><dt>Bruta total</dt><dd>{{ m.all.gross|money }}</dd><dt>Taxas pagas</dt><dd>{{ m.all.fees|money }}</dd><dt>Líquida total</dt><dd>{{ m.all.net|money }}</dd><dt>Ticket médio</dt><dd>{{ m.all.ticket|money }}</dd><dt>Em Stars (mês / total)</dt><dd>{{ m.stars_month.gross|money("XTR") }} / {{ m.stars_all.gross|money("XTR") }}</dd></dl></section>
+<section class="card"><h2>Vendas</h2><dl><dt>Aprovadas</dt><dd>{{ m.all.count + m.stars_all.count }}</dd><dt>Renovações</dt><dd>{{ m.all.renewals + m.stars_all.renewals }}</dd><dt>Pagamentos pendentes</dt><dd>{{ m.pending }}</dd><dt>Conversão dos contatos do bot</dt><dd>{{ m.conversion|pct }}</dd><dt>Se todos renovarem em 30 dias</dt><dd>{{ m.forecast|money }}</dd></dl></section>
+<section class="card"><h2>Planos mais vendidos (30 dias)</h2>{% if m.plans %}<dl>{% for name, cur, n, total in m.plans %}<dt>{{ name }} · {{ n }}</dt><dd>{{ total|money(cur) }}</dd>{% endfor %}</dl>{% else %}<p class="empty">Nenhuma venda no período.</p>{% endif %}</section>
+</div>{% endblock %}

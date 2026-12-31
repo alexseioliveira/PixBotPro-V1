@@ -1,0 +1,24 @@
+name: Testes
+on:
+  push:
+    branches: [main, "claude/**"]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env: {POSTGRES_USER: pixbot, POSTGRES_PASSWORD: pixbot, POSTGRES_DB: pixbot_test}
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U pixbot" --health-interval 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13", cache: pip}
+      - run: pip install -r requirements.txt -r requirements-dev.txt
+      - run: ruff check .
+      - run: pytest -q
+      - run: docker build -t pixbot-app .
