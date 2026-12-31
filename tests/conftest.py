@@ -12,6 +12,7 @@ os.environ["DATABASE_URL"] = os.environ.get("TEST_DATABASE_URL", "postgresql+psy
 os.environ["PUBLIC_URL"] = "http://testserver"
 os.environ["ENCRYPTION_KEYS"] = Fernet.generate_key().decode()
 os.environ["SIGNUP_ENABLED"] = "true"
+os.environ["SIGNUP_FEE_FIXED_CENTS"] = "0"  # as vendas são testadas sem taxa, salvo onde o teste define uma
 
 from fastapi.testclient import TestClient  # noqa: E402
 from sqlalchemy import select, text, update  # noqa: E402

@@ -203,3 +203,19 @@ def test_saude(tg):
     assert browser().get("/saude").status_code == 503
     drain()
     assert browser().get("/saude").json() == {"banco": "ok", "worker": "ok"}
+
+
+def test_site_anuncia_a_mesma_taxa_aplicada_no_cadastro(monkeypatch):
+    from app.config import get_settings
+    monkeypatch.setattr(get_settings(), "signup_fee_fixed_cents", 65)
+    monkeypatch.setattr(get_settings(), "signup_fee_percent_bp", 150)
+    with browser() as c:
+        html = c.get("/").text
+        assert "R$ 0,65 + 1,5% por venda no Pix" in html and 'data-fixed="65" data-bp="150"' in html
+        assert " style=" not in html and "<script>" not in html  # a política de segurança bloquearia
+        for f in ("site.css", "site.js", "fonts/figtree.woff2"):
+            assert c.get(f"/static/{f}").status_code == 200
+        c.post("/criar-conta", data={"name": "Nova", "email": "nova@x.com", "password": PASSWORD, "terms": "1"})
+    with new_session() as db:
+        conta = db.scalar(select(Account).where(Account.name == "Nova"))
+        assert (conta.fee_fixed_cents, conta.fee_percent_bp) == (65, 150)

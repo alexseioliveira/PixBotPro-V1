@@ -1,13 +1,63 @@
-{% extends "base.html" %}
-{% block layout %}
-<header class="site">{{ ui.brand() }}<nav><a class="btn ghost" href="/entrar">Entrar</a>{% if settings().signup_enabled %}<a class="btn primary" href="/criar-conta">Criar conta</a>{% endif %}</nav></header>
-<main class="hero">{{ ui.flash(flash_kind, flash) }}
-<div><h1>Transforme seu Telegram em uma máquina de vendas</h1>
-<p class="lead">Venda acesso aos seus grupos e canais. O PixBot Pro confirma o pagamento, aprova só quem comprou e remove quem venceu.</p>
-<p>{% if settings().signup_enabled %}<a class="btn primary big" href="/criar-conta">Criar minha conta</a>{% else %}<a class="btn primary big" href="/entrar">Entrar no painel</a>{% endif %}</p></div>
-<ol class="flow"><li><b>Cobrança confirmada na fonte</b><span>O acesso só é liberado depois que o provedor de pagamento confirma.</span></li>
-<li><b>Convite que não vaza</b><span>A entrada é aprovada pelo ID do Telegram de quem comprou, não por quem tem o link.</span></li>
-<li><b>Renovação que soma</b><span>Quem renova antes não perde nenhum dia.</span></li>
-<li><b>Taxas às claras</b><span>Bruto, taxas e líquido em cada venda.</span></li></ol></main>
-<footer class="site"><a href="/termos">Termos de uso</a><a href="/privacidade">Privacidade</a></footer>
-{% endblock %}
+{% set open = settings().signup_enabled %}{% set fee = settings().signup_fee_fixed_cents %}{% set pct = settings().signup_fee_percent_bp %}
+{% macro price() %}{{ fee|money if fee or not pct }}{{ " + " if fee and pct }}{{ ("%g"|format(pct / 100))|replace(".", ",") ~ "%" if pct }}{% endmacro %}
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PixBot Pro</title>
+<meta name="claude:search" content="Site de vendas do PixBot Pro, robô para vender acesso a grupos e canais pagos do Telegram. Tem uma demonstração em que o visitante compra, renova ou deixa vencer um acesso e vê o painel do vendedor mudar, além de calculadora de taxas e perguntas frequentes. Visual azul, verde e branco.">
+<meta name="description" content="Venda acesso aos seus grupos e canais do Telegram. O PixBot Pro confirma o pagamento, aprova só quem comprou e remove quem venceu.">
+<link rel="icon" href="/static/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/site.css"><script src="/static/site.js" defer></script>
+</head>
+<body>
+<header class="band blue nav"><a class="brand" href="#inicio"><svg viewBox="0 0 48 48" width="34" height="34" aria-hidden="true"><rect x="8" y="8" width="32" height="32" rx="8" transform="rotate(45 24 24)" fill="#fff"/><path d="M13 24.2 34.5 15.5 30 33l-6.2-4.4-3.4 3.6-.5-6L34.5 15.5 17.6 26z" fill="#0a56b0"/><path d="m20.4 32.2 3.4-3.6-3.2-2.3z" fill="#14b872"/></svg>PixBot Pro</a>
+<nav><a class="far" href="#protecao">Como protege</a><a class="far" href="#taxas">Taxas</a><a class="far" href="#duvidas">Dúvidas</a><a href="/entrar">Entrar</a></nav></header>
+
+<main id="inicio">
+<section class="band blue hero" id="demo">
+<div class="pitch"><h1>Transforme seu Telegram em uma máquina de vendas</h1>
+<p>O PixBot Pro cobra, aprova só quem pagou e remove quem venceu. Teste agora: compre no celular da demonstração e veja o painel do vendedor mudar.</p>
+<p class="cta"><a class="btn go" href="{{ '/criar-conta' if open else '/entrar' }}">{{ "Criar minha conta" if open else "Entrar no painel" }}</a><a class="more" href="#taxas">{{ price() }} por venda no Pix, sem mensalidade</a></p></div>
+
+<div class="phone" aria-label="Demonstração do celular do comprador"><div class="screen"><div class="bar"><b id="p-title">Seu bot</b><small id="p-sub">bot</small></div><div class="talk" id="talk" aria-live="polite"></div></div></div>
+
+<div class="live"><div class="choice" role="group" aria-label="De onde vem o comprador"><button type="button" id="via-tg" data-via="tg" aria-pressed="true">Veio do Telegram</button><button type="button" id="via-web" data-via="web" aria-pressed="false">Veio do Instagram</button></div>
+<div class="fields"><label>Nome do seu grupo<input id="d-group" maxlength="24" value="Clube VIP"></label><label id="d-price-box">Preço de 30 dias (R$)<input id="d-price" inputmode="decimal" maxlength="7" value="19,99"></label></div>
+<div class="panel"><div class="nums"><p><span>Recebido, já sem taxas</span><strong id="k-net">R$ 0,00</strong></p><p><span>Recebido em Stars</span><strong id="k-star">0</strong></p><p><span>Acessos ativos</span><strong id="k-act">0</strong></p></div><ol id="log"></ol></div>
+<div class="time"><button type="button" id="t-friend" disabled>Um amigo usa o convite</button><button type="button" id="t-27" disabled>Avançar até 3 dias antes</button><button type="button" id="t-end" disabled>Avançar até vencer</button><button type="button" id="t-reset">Recomeçar</button></div>
+<p class="note">Simulação: nenhum pagamento é feito. O preço em Stars é um exemplo.</p></div>
+</section>
+
+<section class="band" id="protecao"><h2>Onde um grupo pago perde dinheiro, e o que fazemos</h2>
+<div class="leaks">
+<article><svg viewBox="0 0 320 170" aria-hidden="true"><rect width="320" height="170" class="f1"/><path d="M0 128h320v42H0z" class="f2"/><path d="M206 128V36h74v92z" class="f3"/><path d="M216 128V46h54v82z" class="f4"/><circle cx="260" cy="90" r="4" class="f1"/><circle cx="150" cy="70" r="15" class="f5"/><path d="M124 128c0-26 10-38 26-38s26 12 26 38z" class="f5"/><path d="M160 90c10 4 16 14 16 38h-14z" class="f6"/><path d="M178 84h26v16h-26z" class="f7"/><circle cx="60" cy="76" r="13" class="f3"/><path d="M38 128c0-22 8-34 22-34s22 12 22 34z" class="f3"/><path d="m90 70 18 18m0-18L90 88" class="s1"/></svg><h3>Convite repassado</h3><p>Quem recebe o link de outra pessoa pede para entrar e é recusado. O robô confere a conta do Telegram que comprou, não o link.</p></article>
+<article><svg viewBox="0 0 320 170" aria-hidden="true"><rect width="320" height="170" class="f1"/><rect x="82" y="26" width="156" height="126" rx="12" class="f4"/><path d="M82 38a12 12 0 0 1 12-12h132a12 12 0 0 1 12 12v18H82z" class="f3"/><g class="f2"><rect x="98" y="70" width="24" height="18" rx="4"/><rect x="131" y="70" width="24" height="18" rx="4"/><rect x="164" y="70" width="24" height="18" rx="4"/><rect x="197" y="70" width="24" height="18" rx="4"/><rect x="98" y="96" width="24" height="18" rx="4"/><rect x="131" y="96" width="24" height="18" rx="4"/><rect x="197" y="96" width="24" height="18" rx="4"/><rect x="98" y="122" width="24" height="18" rx="4"/><rect x="131" y="122" width="24" height="18" rx="4"/></g><rect x="164" y="96" width="24" height="18" rx="4" class="f7"/><path d="M106 18v18m108-18v18" class="s2"/></svg><h3>Gente vencida lá dentro</h3><p>O robô avisa 3 dias e 1 dia antes. Venceu e não renovou, sai sozinho. Quem renova antes soma os dias que restavam.</p></article>
+<article><svg viewBox="0 0 320 170" aria-hidden="true"><rect width="320" height="170" class="f1"/><path d="M92 20h92v118l-11-8-12 8-12-8-11 8-12-8-11 8-12-8-11 8z" class="f4"/><path d="M106 42h64M106 58h44M106 74h64" class="s3"/><path d="M106 98h38" class="s2"/><circle cx="212" cy="104" r="40" class="f7"/><path d="M212 64a40 40 0 0 1 0 80 52 52 0 0 0 0-80z" class="f8"/><path d="m194 105 13 13 24-27" class="s4"/></svg><h3>Comprovante falso</h3><p>Ninguém envia comprovante. O acesso só abre depois que o próprio provedor de pagamento confirma que o dinheiro entrou.</p></article>
+</div></section>
+
+<section class="band pale" id="taxas"><div class="split"><div><h2>Quanto sobra para você</h2><p>Cobramos {{ price() }} por venda no Pix. Sem mensalidade. O dinheiro cai na sua conta PushinPay e só a nossa taxa é separada.</p>
+<div class="fields"><label>Preço do plano (R$)<input id="c-price" inputmode="decimal" maxlength="7" value="19,99"></label><label>Vendas por mês<input id="c-qty" inputmode="numeric" maxlength="6" value="300"></label></div>
+<p class="big"><span>Sobra por mês com o PixBot Pro</span><strong id="c-net"></strong></p></div>
+<div><h3>Taxas pagas por mês, em cada modelo de cobrança</h3><div id="bars" data-fixed="{{ fee }}" data-bp="{{ pct }}"></div><p class="note">Pix da PushinPay contado a R$ 0,35 por venda, onde ele é cobrado à parte. Os outros modelos são os anunciados por plataformas brasileiras em dezembro de 2026; há quem cobre o mesmo que nós, e os serviços incluídos variam.</p></div></div></section>
+
+<section class="band"><h2>Dois caminhos para vender, no mesmo painel</h2>
+<div class="ways"><div class="way w1"><h3>Dentro do Telegram, com Stars</h3><p>O comprador abre seu bot, escolhe o plano e paga com as Stars do próprio Telegram, que é a forma exigida para produto digital vendido no bot.</p><ul><li>Compra sem sair da conversa</li><li>Stars caem no saldo do seu bot</li><li>Estorno pelo painel</li></ul></div>
+<div class="way w2"><h3>Fora do Telegram, com Pix</h3><p>Para quem vem do Instagram, do seu site ou de anúncio: uma página de pagamento só do seu plano, com QR Code e copia e cola.</p><ul><li>Cada plano tem o próprio link</li><li>Dinheiro direto na sua conta PushinPay</li><li>Depois de pagar, um botão leva ao convite</li></ul></div></div></section>
+
+<section class="band pale"><div class="split"><div><h2>O que vem na sua conta</h2><ul class="ticks"><li>Planos de minutos a vitalício, e teste grátis</li><li>Vários grupos e canais no mesmo plano</li><li>Textos do bot editáveis, com prévia</li><li>Aviso de cada venda no seu Telegram</li><li>Bruto, taxas e líquido de cada venda</li><li>Conversão, renovações e previsão de receita</li><li>Dar, estender, bloquear ou retirar acesso à mão</li><li>Importar membros por planilha CSV e exportar</li><li>Login em duas etapas e registro de ações</li><li>Tokens guardados com criptografia</li></ul></div>
+<div class="next"><h2>Ainda não temos</h2><p>Dizemos antes, para você decidir sem surpresa. Estão no plano, sem data prometida:</p><ul><li>Recuperação de Pix não pago</li><li>Mensagens em massa</li><li>Cupons e oferta extra na compra</li><li>Afiliados</li><li>Cartão e outros provedores</li></ul></div></div></section>
+
+<section class="band"><h2>Do zero ao primeiro link de venda</h2><ol class="steps"><li><h3>Crie o bot</h3><p>No @BotFather, o robô oficial do Telegram. Cole o token no painel.</p></li><li><h3>Coloque-o no grupo</h3><p>Como administrador. O grupo aparece sozinho no painel.</p></li><li><h3>Monte os planos</h3><p>Prazo e preço em Pix, em Stars ou nos dois.</p></li><li><h3>Divulgue o link</h3><p>O bot para quem está no Telegram, a página Pix para quem vem de fora.</p></li></ol></section>
+
+<section class="band pale" id="duvidas"><h2>Dúvidas comuns</h2><div class="faq">
+<details open><summary>O dinheiro passa por vocês?</summary><p>Não. O Pix entra na sua conta PushinPay e as Stars no saldo do seu bot. Nós só recebemos a taxa.</p></details>
+<details><summary>Por que o bot não cobra por Pix dentro do Telegram?</summary><p>As regras do Telegram exigem Stars para produto digital vendido em bots. Descumprir pode levar à remoção do bot. Por isso o Pix fica na página de pagamento, para quem chega de fora.</p></details>
+<details><summary>E se o comprador pedir o dinheiro de volta?</summary><p>Você estorna pelo painel e o acesso daquela compra é retirado. Contestações do Pix são tratadas entre você e a PushinPay.</p></details>
+<details><summary>Já tenho membros. Preciso começar do zero?</summary><p>Não. Você importa a lista em CSV com o ID do Telegram e a data de vencimento de cada um.</p></details>
+<details><summary>A renovação é cobrada automaticamente?</summary><p>Não. O robô lembra o membro antes do vencimento e ele decide pagar de novo.</p></details>
+<details><summary>Preciso deixar meu computador ligado?</summary><p>Não. Tudo roda no servidor. Você acompanha pelo navegador do celular ou do computador.</p></details></div></section>
+</main>
+
+<footer class="band blue foot"><div><h2>Seu grupo pode começar com um plano só</h2><p class="cta"><a class="btn go" href="{{ '/criar-conta' if open else '/entrar' }}">{{ "Criar minha conta" if open else "Entrar no painel" }}</a><a class="more" href="#demo">Voltar à demonstração</a></p></div><p class="legal"><a href="/termos">Termos de uso</a><a href="/privacidade">Privacidade</a><span>PixBot Pro não é afiliado ao Telegram nem à PushinPay.</span></p></footer>
+</body></html>

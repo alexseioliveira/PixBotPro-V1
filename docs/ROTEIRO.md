@@ -32,7 +32,8 @@ Pronto = implementado e coberto por teste automático com serviços externos sim
 - [ ] Cobrança da taxa que não passou por split; planos mensais, anuais e vitalícios do SaaS
 - [ ] Termos e privacidade revisados por advogado; exclusão de dados (LGPD) pelo painel
 - [ ] Criptografia em repouso, Row-Level Security, teste de carga e de invasão
-- [ ] Página comercial, suporte, equipe com cargos, programa de indicação
+- [x] Página comercial com demonstração interativa e calculadora de taxas
+- [ ] Suporte, equipe com cargos, programa de indicação
 
 ## Fase 5: expansão
 - [ ] Mercado Pago, Asaas, Efí, Stripe

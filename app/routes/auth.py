@@ -107,7 +107,9 @@ def signup(request: Request, name: str = Form(), email: str = Form(), password: 
     if problem:
         return go("/criar-conta", error=problem)
     try:
-        user = create_account(db, name, email, password)
+        settings = get_settings()
+        user = create_account(db, name, email, password, fee_fixed_cents=settings.signup_fee_fixed_cents,
+                              fee_percent_bp=settings.signup_fee_percent_bp)
     except IntegrityError:
         db.rollback()
         return go("/criar-conta", error="Não foi possível criar a conta com esse e-mail. Se já tem cadastro, entre.")

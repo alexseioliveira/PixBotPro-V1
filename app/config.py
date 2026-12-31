@@ -13,6 +13,9 @@ class Settings(BaseSettings):
     # Endereço público com HTTPS, sem barra no final. Ex.: https://app.seudominio.com.br
     public_url: str
     signup_enabled: bool = False
+    # Taxa anunciada no site e aplicada a quem se cadastra por ele. 100 bp = 1%.
+    signup_fee_fixed_cents: int = 50
+    signup_fee_percent_bp: int = 0
     timezone: str = "America/Sao_Paulo"
     session_hours: int = 12
     # ID da conta PushinPay da plataforma. Vazio = a taxa é só registrada, sem split automático.
