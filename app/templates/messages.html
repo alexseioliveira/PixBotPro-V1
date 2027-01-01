@@ -4,5 +4,6 @@
 {% for key, label, text in items %}<label>{{ label }}<textarea name="{{ key }}" rows="4" maxlength="1500">{{ text }}</textarea></label>{% endfor %}
 <label>Imagem de boas-vindas <small>endereço https:// de uma imagem (opcional)</small><input name="image" type="url" value="{{ bot.welcome_image_url or '' }}"></label>
 <label>Lembretes de renovação <small>dias antes do vencimento, separados por vírgula</small><input name="days" value="{{ bot.reminder_days|join(', ') }}"></label>
+<label>Lembrete de compra não concluída <small>minutos depois de abrir a cobrança em Stars; 0 desliga</small><input name="recovery_minutes" type="number" min="0" max="1380" value="{{ bot.recovery_minutes }}"></label>
 <button class="btn primary">Salvar mensagens</button></section></div>
 <aside class="phone" aria-label="Prévia"><header>{{ bot.name }}</header><div class="bubble" data-preview></div><p class="hint">Prévia com dados de exemplo da mensagem que você está editando.</p></aside></form>{% endblock %}

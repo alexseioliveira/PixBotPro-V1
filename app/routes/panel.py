@@ -42,7 +42,7 @@ from app.security import (
     random_token,
     verify_password,
 )
-from app.services import access, botflow, metrics, payments, texts
+from app.services import access, botflow, metrics, payments, recovery, texts
 from app.services.gateways import PROVIDERS, GatewayError
 from app.services.queue import enqueue
 from app.services.telegram import Telegram, TelegramError
@@ -190,6 +190,10 @@ async def save_messages(bot_id: int, request: Request, user: User = Me, db: Sess
     days = {int(d) for d in re.findall(r"\d+", str(form.get("days", "")))[:5]}
     if any(d < 1 or d > 60 for d in days):
         return go(f"/painel/bots/{bot_id}/mensagens", error="Os lembretes devem ficar entre 1 e 60 dias antes.")
+    minutes = str(form.get("recovery_minutes", bot.recovery_minutes)).strip()
+    if not minutes.isdecimal() or int(minutes) > 1380 or 0 < int(minutes) < 5:
+        return go(f"/painel/bots/{bot_id}/mensagens", error="O lembrete de compra deve ficar entre 5 e 1.380 minutos, ou 0 para desligar.")
+    bot.recovery_minutes = int(minutes)
     bot.texts, bot.welcome_image_url, bot.reminder_days = new, image or None, sorted(days, reverse=True)
     note(db, request, user, "mensagens_alteradas", f"@{bot.username}")
     db.commit()
@@ -456,6 +460,32 @@ def refund_sale(order_id: int, request: Request, user: User = Me, db: Session = 
     note(db, request, user, "venda_estornada", f"pedido {order_id}")
     db.commit()
     return go("/painel/vendas", ok="Venda estornada e prazo retirado do assinante.")
+
+
+# ---------- recuperação ----------
+@router.get("/recuperacao")
+def recovery_page(request: Request, user: User = Me, db: Session = Db):
+    return page(request, "recovery.html", user=user, rows=recovery.waiting(db, user.account_id), bots=mine(db, Bot, user),
+                done=recovery.results(db, user.account_id, utcnow() - timedelta(days=30)))
+
+
+@router.get("/recuperacao/{order_id}/whatsapp")
+def recovery_call(order_id: int, user: User = Me, db: Session = Db):
+    order = owned(db, Order, order_id, user)
+    url = recovery.whatsapp_url(order)
+    if not url:
+        return go("/painel/recuperacao", error="Esta compra já foi paga ou o contato foi apagado.")
+    order.contacted_at = utcnow()
+    db.commit()
+    return go(url)
+
+
+@router.post("/recuperacao/{order_id}/dispensar")
+def recovery_dismiss(order_id: int, user: User = Me, db: Session = Db):
+    order = owned(db, Order, order_id, user)
+    order.contact_enc = order.contact_key = None
+    db.commit()
+    return go("/painel/recuperacao", ok="Contato apagado.")
 
 
 @router.get("/financeiro")

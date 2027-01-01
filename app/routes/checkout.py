@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from app.db import get_db
 from app.models import Job, Order, OrderStatus, Plan, utcnow
 from app.security import hit_limit, random_token
-from app.services import payments
+from app.services import payments, recovery
 from app.services.gateways import PROVIDERS, GatewayError
 from app.services.queue import enqueue
 from app.web import client_ip, go, page
@@ -33,7 +33,7 @@ def _order(db: Session, token: str) -> Order:
 
 
 @router.get("/c/{slug}")
-def offer(slug: str, request: Request, db: Session = Depends(get_db)):
+def offer(slug: str, request: Request, r: str = "", db: Session = Depends(get_db)):
     plan = _plan(db, slug)
     gateway = payments.active_gateway(db, plan.account_id)
     try:
@@ -41,19 +41,22 @@ def offer(slug: str, request: Request, db: Session = Depends(get_db)):
         available = bool(gateway)
     except payments.SaleBlocked:
         available = False
-    return page(request, "checkout.html", plan=plan, available=available, nonce=random_token(),
+    return page(request, "checkout.html", plan=plan, available=available, nonce=random_token(), came_from=r[:48],
                 disclaimer=PROVIDERS[gateway.provider].disclaimer if gateway else "")
 
 
 @router.post("/c/{slug}")
-def buy(slug: str, request: Request, nonce: str = Form(min_length=20, max_length=64), terms: str = Form(""), db: Session = Depends(get_db)):
+def buy(slug: str, request: Request, nonce: str = Form(min_length=20, max_length=64), terms: str = Form(""), whatsapp: str = Form("", max_length=30), r: str = Form("", max_length=48), db: Session = Depends(get_db)):
     plan = _plan(db, slug)
     if terms != "1":
         return go(f"/c/{slug}", error="É preciso aceitar os termos para continuar.")
     if hit_limit(db, f"checkout:{client_ip(request)}", 15, 600):
         return go(f"/c/{slug}", error="Muitas tentativas. Aguarde alguns minutos.")
+    phone = recovery.normalize_phone(whatsapp)
+    if phone is None:
+        return go(f"/c/{slug}", error="Confira o WhatsApp: informe o DDD e o número, ou deixe em branco.")
     try:
-        order = payments.create_pix_order(db, plan, nonce)
+        order = payments.create_pix_order(db, plan, nonce, phone, r)
     except payments.SaleBlocked as e:
         return go(f"/c/{slug}", error=str(e))
     except GatewayError:

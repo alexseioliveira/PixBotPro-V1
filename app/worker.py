@@ -23,7 +23,7 @@ from app.models import (
     WorkerHeartbeat,
     utcnow,
 )
-from app.services import access, payments, texts
+from app.services import access, payments, recovery, texts
 from app.services.botflow import bot_plans, plan_buttons, tg
 from app.services.gateways import GatewayError
 from app.services.queue import Reschedule, enqueue
@@ -115,6 +115,22 @@ def check_pix(db: Session, p: dict) -> None:
         payments.confirm_pix(db, order.id, expect_paid=p.get("expect") == "paid")
 
 
+def recover_stars(db: Session, p: dict) -> None:
+    """Um único lembrete para quem abriu a cobrança em Stars e não pagou."""
+    order = db.get(Order, p["order_id"])
+    if not recovery.should_remind(db, order):
+        return
+    wake = recovery.quiet_until(utcnow())
+    if wake:
+        raise Reschedule(wake)
+    plan, customer = order.plan, order.customer
+    if plan.id not in [x.id for x in bot_plans(db, order.bot, customer)]:
+        return
+    order.contacted_at = utcnow()
+    tg(order.bot).send(customer.telegram_user_id, texts.render(order.bot, "recovery", nome=customer.name, plano=plan.name),
+                       [*plan_buttons([plan]), [{"text": "Não quero lembretes", "callback_data": "nooffers:"}]])
+
+
 def notify_owner(db: Session, p: dict) -> None:
     bot = db.get(Bot, p["bot_id"])
     if bot.owner_chat_id:
@@ -138,7 +154,7 @@ def notify_refund(db: Session, p: dict) -> None:
 
 
 HANDLERS = {f.__name__: f for f in (
-    deliver_access, send_links, kick, send_expired, send_reminder, check_pix, notify_owner, notify_sale, notify_refund)}
+    deliver_access, send_links, kick, send_expired, send_reminder, check_pix, recover_stars, notify_owner, notify_sale, notify_refund)}
 
 
 # ---------- execução ----------
@@ -147,6 +163,8 @@ def _mark_unreachable(db: Session, job: Job) -> None:
     m = db.get(Membership, ref) if ref else None
     if m and job.kind in ("send_reminder", "send_expired"):
         m.customer.reachable = False
+    if job.kind == "recover_stars":
+        db.get(Order, job.payload["order_id"]).customer.reachable = False
 
 
 def run_one(db: Session) -> bool:
@@ -229,6 +247,7 @@ def cleanup(db: Session) -> None:
     db.execute(delete(ProcessedUpdate).where(ProcessedUpdate.at < now - timedelta(days=3)))
     db.execute(delete(LoginSession).where(LoginSession.expires_at < now))
     db.execute(delete(RateLimit).where(RateLimit.window_start < now - timedelta(days=1)))
+    recovery.purge(db)
     # Avisos ao dono podem conter mensagens de compradores: não ficam guardados.
     db.execute(delete(Job).where(Job.kind == "notify_owner", Job.status != "queued", Job.run_at < now - timedelta(days=7)))
     # Tarefas com dedupe de lembrete e entrega são mantidas por 90 dias para não repetir envios.

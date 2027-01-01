@@ -101,6 +101,8 @@ class Bot(Base):
     texts: Mapped[dict] = mapped_column(JSONB, default=dict)
     welcome_image_url: Mapped[str | None] = mapped_column(String(500))
     reminder_days: Mapped[list] = mapped_column(JSONB, default=lambda: [3, 1])
+    # Minutos até lembrar quem abriu a cobrança em Stars e não pagou. 0 = desligado.
+    recovery_minutes: Mapped[int] = mapped_column(Integer, default=30, server_default="30")
     created_at: Mapped[datetime] = mapped_column(TS, default=utcnow)
 
 
@@ -179,6 +181,7 @@ class Customer(Base):
     username: Mapped[str | None] = mapped_column(String(64))
     blocked: Mapped[bool] = mapped_column(Boolean, default=False)
     reachable: Mapped[bool] = mapped_column(Boolean, default=False)  # iniciou o bot e não o bloqueou
+    no_offers: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")  # pediu para não receber ofertas
     created_at: Mapped[datetime] = mapped_column(TS, default=utcnow)
 
 
@@ -216,6 +219,11 @@ class Order(Base):
     paid_at: Mapped[datetime | None] = mapped_column(TS)
     granted_at: Mapped[datetime | None] = mapped_column(TS)
     refunded_at: Mapped[datetime | None] = mapped_column(TS)
+    # Recuperação: WhatsApp que o comprador deixou (cifrado e apagado depois do uso) e a compra que trouxe esta de volta.
+    contact_enc: Mapped[str | None] = mapped_column(Text)
+    contact_key: Mapped[str | None] = mapped_column(String(64), index=True)
+    contacted_at: Mapped[datetime | None] = mapped_column(TS)
+    recovered_from_id: Mapped[int | None] = mapped_column(ForeignKey("orders.id"))
     plan: Mapped[Plan] = relationship()
     bot: Mapped[Bot] = relationship()
     customer: Mapped[Customer | None] = relationship()

@@ -11,7 +11,7 @@ from app.security import decrypt
 from app.services.texts import money, to_html
 from tests.conftest import PASSWORD, Seller, browser, drain, make_superadmin, member
 
-PAGES = ["", "/bots", "/grupos", "/planos", "/assinantes", "/vendas", "/financeiro", "/integracoes", "/configuracoes", "/ajuda"]
+PAGES = ["", "/bots", "/grupos", "/planos", "/assinantes", "/vendas", "/recuperacao", "/financeiro", "/integracoes", "/configuracoes", "/ajuda"]
 
 
 def test_todas_as_telas_abrem_vazias_e_com_dados(seller, tg, pp):

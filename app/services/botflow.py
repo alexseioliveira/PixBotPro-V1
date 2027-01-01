@@ -176,6 +176,10 @@ def _callback(db: Session, bot: Bot, cb: dict) -> None:
     action, _, arg = cb.get("data", "").partition(":")
     if action == "menu":
         return show_menu(db, bot, customer, chat_id)
+    if action == "nooffers":
+        customer.no_offers = True
+        api.send(chat_id, "Certo, você não receberá mais lembretes de compra. Avisos sobre o seu acesso continuam.")
+        return
     if action not in ("plan", "buy") or not arg.isdigit():
         return
     plan = db.scalars(select(Plan).where(Plan.id == int(arg), Plan.bot_id == bot.id)).first()

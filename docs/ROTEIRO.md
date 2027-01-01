@@ -19,7 +19,8 @@ Pronto = implementado e coberto por teste automático com serviços externos sim
 ## Fase 3: gestão e marketing
 - [x] Painel financeiro, taxas por venda, gráfico, conversão, previsão (adiantados)
 - [ ] Descadastro de mensagens, depois campanhas em massa com segmentos e agendamento
-- [ ] Recuperação de vendas, upsell, downsell, order bump
+- [x] Recuperação de vendas: lembrete em Stars no bot e contato por WhatsApp para Pix
+- [ ] Upsell, downsell, order bump
 - [ ] Cupons e ofertas temporárias
 - [ ] Links de campanha com origem da venda; relatórios; exportação .xlsx; relatório diário no Telegram
 - [ ] Vídeos e botões personalizados nas mensagens; horários de envio

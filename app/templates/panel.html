@@ -4,12 +4,12 @@
 <aside class="side">
 {{ ui.brand() }}
 <nav>
-{% for url, label in [("/painel","Visão geral"),("/painel/bots","Meus bots"),("/painel/grupos","Grupos e canais"),("/painel/planos","Planos e ofertas"),("/painel/assinantes","Assinantes"),("/painel/vendas","Vendas"),("/painel/financeiro","Financeiro"),("/painel/integracoes","Integrações"),("/painel/configuracoes","Configurações"),("/painel/ajuda","Ajuda")] %}
+{% for url, label in [("/painel","Visão geral"),("/painel/bots","Meus bots"),("/painel/grupos","Grupos e canais"),("/painel/planos","Planos e ofertas"),("/painel/assinantes","Assinantes"),("/painel/vendas","Vendas"),("/painel/recuperacao","Recuperação"),("/painel/financeiro","Financeiro"),("/painel/integracoes","Integrações"),("/painel/configuracoes","Configurações"),("/painel/ajuda","Ajuda")] %}
 <a href="{{ url }}" {% if path == url or (url != "/painel" and path.startswith(url)) %}aria-current="page"{% endif %}>{{ label }}</a>
 {% endfor %}
 {% if user.is_superadmin %}<a href="/admin" {% if path.startswith("/admin") %}aria-current="page"{% endif %}>Superadmin</a>{% endif %}
 <p>Próximas fases</p>
-{% for label in ["Mensagens em massa","Recuperação de vendas","Cupons","Afiliados","Relatórios"] %}<span class="soon">{{ label }}</span>{% endfor %}
+{% for label in ["Mensagens em massa","Cupons","Afiliados","Relatórios"] %}<span class="soon">{{ label }}</span>{% endfor %}
 </nav>
 </aside>
 <div class="main">

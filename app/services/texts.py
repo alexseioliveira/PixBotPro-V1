@@ -14,6 +14,7 @@ DEFAULTS: dict[str, tuple[str, str]] = {
     "approved": ("Pagamento aprovado", "✅ **Pagamento confirmado!**\nPlano: {plano}"),
     "access": ("Acesso liberado", "🔓 Seu acesso está liberado até: **{vencimento}**\n\nO convite é pessoal: só a sua conta do Telegram será aprovada."),
     "reminder": ("Lembrete de renovação", "⏰ {nome}, seu acesso a **{grupo}** vence em {vencimento}.\n\nRenove agora: o novo período é somado ao que ainda resta."),
+    "recovery": ("Compra não concluída", "👋 {nome}, você começou a compra de **{plano}** e não terminou.\n\nSe ainda quiser, é só tocar abaixo."),
     "expired": ("Assinatura vencida", "Seu acesso a **{grupo}** venceu. Quando quiser voltar, é só escolher um plano."),
     "support": ("Suporte", "Precisa de ajuda? Responda por aqui descrevendo o problema ou fale com o administrador."),
     "terms": ("Termos de compra", "O acesso é pessoal, válido pelo período do plano escolhido e pode ser cancelado em caso de compartilhamento. Problemas com pagamento: /paysupport"),

@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from app.config import get_settings
 from app.models import Account, Customer, Gateway, Order, OrderStatus, Plan, utcnow
 from app.security import decrypt, random_token
-from app.services import access
+from app.services import access, recovery
 from app.services.fees import platform_fee
 from app.services.gateways import GatewayError, client_for
 from app.services.queue import Reschedule, enqueue
@@ -43,7 +43,7 @@ def active_gateway(db: Session, account_id: int) -> Gateway | None:
     return db.scalars(select(Gateway).where(Gateway.account_id == account_id, Gateway.active.is_(True))).first()
 
 
-def create_pix_order(db: Session, plan: Plan, idempotency_key: str) -> Order:
+def create_pix_order(db: Session, plan: Plan, idempotency_key: str, phone: str = "", came_from: str = "") -> Order:
     """Venda do checkout web. O pedido é salvo antes da chamada externa para nunca perder uma cobrança."""
     existing = db.scalars(select(Order).where(Order.idempotency_key == idempotency_key)).first()
     if existing:
@@ -64,6 +64,7 @@ def create_pix_order(db: Session, plan: Plan, idempotency_key: str) -> Order:
     order.platform_fee_split = bool(
         settings.platform_pushinpay_account_id and order.platform_fee and order.platform_fee * 2 <= order.amount
     )
+    recovery.attach(db, order, phone, came_from)
     db.add(order)
     db.commit()
     split = (settings.platform_pushinpay_account_id, order.platform_fee) if order.platform_fee_split else None
@@ -90,8 +91,10 @@ def create_stars_order(db: Session, plan: Plan, customer: Customer) -> Order:
     order = _new_order(plan, customer_id=customer.id, customer=customer, method="stars", currency="XTR",
                        amount=plan.price_stars, expires_at=utcnow() + timedelta(hours=24))
     order.platform_fee = platform_fee(account, order.amount, "XTR")
+    recovery.attach_stars(db, order)
     db.add(order)
     db.flush()
+    recovery.schedule_reminder(db, order)
     return order
 
 
@@ -115,6 +118,7 @@ def mark_paid(db: Session, order: Order, *, fee: int | None, estimated: bool = F
     order.status = OrderStatus.PAID
     order.paid_at = utcnow()
     order.gateway_fee, order.gateway_fee_estimated = fee, estimated
+    recovery.forget_contact(db, order)
     access.grant_order(db, order)
     if order.method != "trial":
         enqueue(db, "notify_sale", {"order_id": order.id}, account_id=order.account_id, dedupe=f"sale:{order.id}")
