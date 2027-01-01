@@ -66,6 +66,10 @@ def daily(db: Session, account_id: int, days: int = 30, currency: str = "BRL") -
     return [(d, int(rows.get(d, 0))) for d in (first + timedelta(days=i) for i in range(days))]
 
 
+def latest(db: Session, account_id: int) -> list[Order]:
+    return list(db.scalars(select(Order).where(PAID, Order.account_id == account_id).order_by(Order.paid_at.desc()).limit(6)))
+
+
 def by_plan(db: Session, account_id: int, start: datetime) -> list:
     return list(db.execute(
         select(Order.plan_name, Order.currency, func.count(), func.sum(Order.amount))
@@ -100,6 +104,8 @@ def dashboard(db: Session, account_id: int) -> dict:
         "previous30": totals(db, account_id, start=day_start(t - timedelta(days=59)), end=day_start(t - timedelta(days=29))),
         "all": totals(db, account_id),
         "stars_month": totals(db, account_id, "XTR", start=day_start(month)),
+        "stars_today": totals(db, account_id, "XTR", start=day_start(t)),
+        "soon": count(active & Membership.expires_at.between(now, now + timedelta(days=3))),
         "stars_all": totals(db, account_id, "XTR"),
         "active": n_active,
         "lifetime": count(active & Membership.expires_at.is_(None)),

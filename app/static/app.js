@@ -23,6 +23,12 @@
       setTimeout(() => { b.textContent = label; }, 2000);
     }));
 
+    // No celular cada linha de tabela vira um bloco; o rótulo vem do cabeçalho.
+    document.querySelectorAll(".table table").forEach((t) => {
+      const names = [...t.rows[0].cells].map((c) => c.textContent.trim());
+      t.querySelectorAll("tbody tr").forEach((r) => [...r.cells].forEach((c, i) => { if (c.colSpan === 1 && names[i]) c.dataset.l = names[i]; }));
+    });
+
     document.querySelectorAll("[data-chart]").forEach((fig) => {
       const tip = fig.querySelector(".tip");
       fig.addEventListener("pointerover", (e) => {

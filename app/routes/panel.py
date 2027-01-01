@@ -86,16 +86,16 @@ def mine(db: Session, model, user: User):
 def overview(request: Request, user: User = Me, db: Session = Db):
     bots, chats, plans = mine(db, Bot, user), mine(db, Chat, user), mine(db, Plan, user)
     steps = [
-        ("Adicionar seu bot do BotFather", bool(bots), "/painel/bots"),
-        ("Ativar o bot", any(b.active for b in bots), "/painel/bots"),
-        ("Tornar o bot administrador do grupo ou canal", any(c.ready for c in chats), "/painel/grupos"),
-        ("Criar um plano", bool(plans), "/painel/planos"),
-        ("Conectar a PushinPay (para vender por Pix no site)", bool(payments.active_gateway(db, user.account_id)), "/painel/integracoes"),
-        ("Receber avisos de venda no seu Telegram", any(b.owner_chat_id for b in bots), "/painel/bots"),
+        ("Adicionar seu bot do BotFather", bool(bots), "/painel/bots", "O @BotFather, no Telegram, cria o bot de graça e dá o token para colar aqui."),
+        ("Ativar o bot", any(b.active for b in bots), "/painel/bots", "Assim ele começa a responder aos compradores."),
+        ("Tornar o bot administrador do grupo ou canal", any(c.ready for c in chats), "/painel/grupos", "É o que permite aprovar quem pagou e retirar quem venceu."),
+        ("Criar um plano", bool(plans), "/painel/planos", "Escolha a duração, o preço e quais grupos ele libera."),
+        ("Conectar a PushinPay (para vender por Pix no site)", bool(payments.active_gateway(db, user.account_id)), "/painel/integracoes", "O dinheiro cai direto na sua conta."),
+        ("Receber avisos de venda no seu Telegram", any(b.owner_chat_id for b in bots), "/painel/bots", "Cada venda vira uma mensagem para você."),
     ]
     failed = db.scalars(select(Job).where(Job.account_id == user.account_id, Job.status == "failed").order_by(Job.id.desc()).limit(10)).all()
     m = metrics.dashboard(db, user.account_id)
-    return page(request, "overview.html", user=user, steps=steps, setup_done=all(s[1] for s in steps[:4]), failed=failed, m=m, peak=max(v for _, v in m["daily"]))
+    return page(request, "overview.html", user=user, steps=steps, setup_done=all(s[1] for s in steps[:4]), failed=failed, m=m, latest=metrics.latest(db, user.account_id), peak=max(v for _, v in m["daily"]))
 
 
 @router.post("/tarefas/{job_id}/repetir")
@@ -204,9 +204,11 @@ async def save_messages(bot_id: int, request: Request, user: User = Me, db: Sess
 @router.get("/grupos")
 def chats_page(request: Request, user: User = Me, db: Session = Db):
     counts = dict(db.execute(select(Membership.chat_id, func.count()).where(Membership.account_id == user.account_id, Membership.status == "active").group_by(Membership.chat_id)).all())
+    now = utcnow()
+    soon = dict(db.execute(select(Membership.chat_id, func.count()).where(Membership.account_id == user.account_id, Membership.status == "active", Membership.expires_at.between(now, now + timedelta(days=7))).group_by(Membership.chat_id)).all())
     events = db.execute(select(AccessEvent, Chat.title, Customer.name).join(Chat).outerjoin(Customer, Customer.id == AccessEvent.customer_id)
                         .where(AccessEvent.account_id == user.account_id).order_by(AccessEvent.id.desc()).limit(40)).all()
-    return page(request, "chats.html", user=user, chats=mine(db, Chat, user), bots=mine(db, Bot, user), counts=counts, events=events, account=user.account)
+    return page(request, "chats.html", user=user, chats=mine(db, Chat, user), counts=counts, soon=soon, events=events, account=user.account)
 
 
 @router.post("/grupos/{chat_id}/conferir")
